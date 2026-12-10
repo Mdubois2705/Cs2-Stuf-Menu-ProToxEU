@@ -293,6 +293,10 @@ Le temps de vol d'un stuff peut être mémorisé et affiché dans le menu, sous 
 - **Sécurité** : l'import n'ajoute que ce que tu coches et ne supprime rien. Avant chaque import, le profil de destination est sauvegardé en entier (« Avant un import de profil » dans « Restaurer une sauvegarde », 5 gardées) et les fichiers touchés sont copiés dans `data\backup\`. Les stuffs contenant `quit`, `exec`, `bind`, `unbind`, `unbindall`, `alias`, `connect`, `disconnect`, `rcon`… sont refusés. Cadenas et favoris ne sont pas exportés.
 - **Hauteur** : le pack contient le réglage `TpZOffset` de l'exportateur ; à l'import, les coordonnées sont ajustées pour que la hauteur reste correcte avec ton réglage.
 
+### Profils en ligne
+
+« Profils et partage > Profils > Profils en ligne... » liste des profils complets publiés par ProToxEU (maps, favoris, cadenas, temps de vol, captures). « Importer ce profil » le télécharge et l'ajoute comme un profil sur ton PC : ton profil actuel n'est pas touché, sauf si tu gardes le même nom (une sauvegarde est faite avant).
+
 ### Packs de stuffs
 
 Le bouton « Packs de stuffs » (launcher, ou « Profils et partage > Partager des stuffs ») liste les packs publiés dans le dossier `packs\` du dépôt GitHub. La liste affiche, pour chaque pack, son état (**Nouveau**, **Mis à jour** ou **Importé**), le nombre de stuffs, les maps et la date ; sa description apparaît quand tu le sélectionnes. Un point ● sur le bouton du launcher signale un pack nouveau ou mis à jour depuis ta dernière visite. Un clic sur « Importer ce pack » le télécharge et ouvre la fenêtre d'import habituelle (tu choisis quoi garder et où le ranger). Les joueurs ne peuvent que les importer.

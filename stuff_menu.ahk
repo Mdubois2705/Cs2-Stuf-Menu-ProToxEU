@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.39.6"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.40.0"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -8966,7 +8966,8 @@ ShowShare() {
     d.Add("Text", "x22 y190 w724", "Changer de PC ou sauvegarder un profil entier :")
     btnPExp := d.Add("Button", "x22 y216 w240", "Exporter le profil (.zip)…")
     btnPImp := d.Add("Button", "x+8 yp w240", "Importer un profil (.zip)…")
-    yEnd1 := 280
+    btnPOnl := d.Add("Button", "x22 y+10 w240", "Profils en ligne...")
+    yEnd1 := 300
 
     ; ----- Onglet Partager -----
     tabs.UseTab(2)
@@ -9244,6 +9245,7 @@ ShowShare() {
     lvEx.OnEvent("ItemCheck", (*) => SetTimer(UpdCount, -30))
     btnPExp.OnEvent("Click", (*) => ExportProfile(ddProf.Text, d.Hwnd))
     btnPImp.OnEvent("Click", ImportProfileBtn)
+    btnPOnl.OnEvent("Click", (*) => ShowProfiles(d.Hwnd))
     d.OnEvent("Close", Finish)
     d.OnEvent("Escape", Finish)
     Fill()
@@ -9462,8 +9464,9 @@ ExportProfile(prof, ownerHwnd) {
 }
 
 ; Retourne le nom du profil importé ("" si annulé ou échec)
-ImportProfileZip(ownerHwnd) {
-    src := FileSelect(3, A_Desktop, "Importer un profil", "Profil (*.zip)")
+ImportProfileZip(ownerHwnd, src := "") {
+    if (src = "")
+        src := FileSelect(3, A_Desktop, "Importer un profil", "Profil (*.zip)")
     if (src = "")
         return ""
     tmp := A_Temp "\cs2stuff_profimp"
@@ -10223,6 +10226,9 @@ ShowPacks(ownerHwnd := 0) {
     btnAdm := ""
     if PackAdmin
         btnAdm := d.Add("Button", "x12 y+10 w300", "Publier un pack (administrateur)...")
+    btnAdmDel := ""
+    if PackAdmin
+        btnAdmDel := d.Add("Button", "x+8 yp w300", "Retirer le pack sélectionné (administrateur)...")
     Refresh(*) {
         lv.Delete()
         rows := FetchPackIndex()
@@ -10331,6 +10337,15 @@ ShowPacks(ownerHwnd := 0) {
         MsgBox("Pack ajouté dans " pdir " (version " nver ", " pk["ents"].Length " stuff(s)).`n`nPour le publier, dans ce dossier :`ngit add .`ngit commit -m `"Pack " title "`"`ngit push", "Packs", 0x40040)
         Refresh()
     }
+    AdminDel(*) {
+        r := lv.GetNext(0)
+        if !r {
+            stT.Text := "Choisis d'abord le pack à retirer dans la liste."
+            return
+        }
+        if (RemoveFromIndex("packs", lv.GetText(r, 6), lv.GetText(r, 1)) = 1)
+            Refresh()
+    }
     Shut(*) {
         open := ""
         try d.Destroy()
@@ -10342,6 +10357,226 @@ ShowPacks(ownerHwnd := 0) {
     btnX.OnEvent("Click", Shut)
     if IsObject(btnAdm)
         btnAdm.OnEvent("Click", AdminAdd)
+    if IsObject(btnAdmDel)
+        btnAdmDel.OnEvent("Click", AdminDel)
+    d.OnEvent("Close", Shut)
+    d.OnEvent("Escape", Shut)
+    WinStyle(d)
+    d.Show("AutoSize Center")
+    Refresh()
+}
+
+; Retire un fichier publié (dossier "packs" ou "profils" du dépôt) et sa ligne de index.txt. Renvoie 1 si retiré.
+RemoveFromIndex(sub, file, title) {
+    global PackRepoDir
+    if (PackRepoDir = "" || !DirExist(PackRepoDir)) {
+        MsgBox("Dossier Git inconnu : publie d'abord un élément (le menu te demandera ton dossier Git).", "Retirer", 0x40030)
+        return 0
+    }
+    if (MsgBox("Retirer « " title " » (" file ") du dépôt ?`n`nLe fichier et sa ligne de l'index seront supprimés dans ton dossier Git. Les joueurs qui l'ont déjà importé le gardent.", "Retirer", 0x40124) != "Yes")
+        return 0
+    pdir := PackRepoDir "\" sub
+    idx := pdir "\index.txt"
+    try {
+        out := ""
+        if FileExist(idx) {
+            for ln in StrSplit(FileRead(idx, "UTF-8"), "`n", "`r") {
+                if (ln = "")
+                    continue
+                if (StrLower(StrSplit(ln, "|", " `t")[1]) = StrLower(file))
+                    continue
+                out .= ln "`n"
+            }
+            try FileDelete(idx)
+            FileAppend(out, idx, "UTF-8-RAW")
+        }
+        try FileDelete(pdir "\" file)
+    } catch as err {
+        MsgBox("Retrait impossible : " err.Message, "Retirer", 0x40010)
+        return 0
+    }
+    MsgBox("« " title " » retiré de " pdir ".`n`nPour l'enlever aussi de GitHub, dans ton dossier Git :`ngit add -A`ngit commit -m `"Retrait " title "`"`ngit push", "Retirer", 0x40040)
+    return 1
+}
+
+; =====================================================================
+;  Profils en ligne (dossier profils\ du dépôt GitHub : fichiers .zip + index.txt, lecture seule pour les joueurs)
+; =====================================================================
+ProfUrl(file) {
+    return "https://raw.githubusercontent.com/" UPDATE_REPO "/main/profils/" file
+}
+
+; Liste [fichier, titre, description, version, date] depuis profils\index.txt ; false si injoignable
+FetchProfIndex() {
+    tmp := A_Temp "\cs2stuff_profils.txt"
+    try FileDelete(tmp)
+    try {
+        Download(ProfUrl("index.txt"), tmp)
+        txt := FileRead(tmp, "UTF-8")
+    } catch {
+        return false
+    }
+    rows := []
+    for ln in StrSplit(txt, "`n", "`r") {
+        ln := Trim(ln)
+        if (ln = "" || SubStr(ln, 1, 1) = "#")
+            continue
+        parts := StrSplit(ln, "|", " `t")
+        if (parts.Length >= 2 && RegExMatch(parts[1], "i)^[\w\-\.]+\.zip$")) {
+            ver := (parts.Length >= 4 && RegExMatch(parts[4], "^\d+$")) ? Number(parts[4]) : 1
+            rows.Push([parts[1], parts[2], (parts.Length >= 3) ? parts[3] : "", ver, (parts.Length >= 5) ? parts[5] : ""])
+        }
+    }
+    return rows
+}
+
+ShowProfiles(ownerHwnd := 0) {
+    global PackRepoDir
+    static open := ""
+    if IsObject(open) {
+        try {
+            open.Show()
+            return
+        }
+    }
+    d := WinNew("Profils en ligne", "+OwnDialogs")
+    open := d
+    d.Add("Text", "x12 y12 w660", "Profils complets publiés par ProToxEU (maps, favoris, cadenas, temps de vol, captures). Choisis-en un pour l'importer : il devient un profil sur ton PC, ton profil actuel n'est pas touché (sauf si tu choisis le même nom : une sauvegarde est faite avant).")
+    lv := d.Add("ListView", "x12 y+10 w660 r8 NoSort -Multi", ["Profil", "État", "Mis à jour", "Fichier", "Version", "Description"])
+    lv.ModifyCol(1, 230)
+    lv.ModifyCol(2, 100)
+    lv.ModifyCol(3, 110)
+    lv.ModifyCol(4, 0)
+    lv.ModifyCol(5, 0)
+    lv.ModifyCol(6, 0)
+    stD := d.Add("Text", "x12 y+8 w660 r2", "Choisis un profil pour voir sa description.")
+    stT := d.Add("Text", "x12 y+6 w660", "Chargement de la liste...")
+    btnImp := d.Add("Button", "x12 y+10 w200 Default", "Importer ce profil")
+    btnRef := d.Add("Button", "x+8 yp w120", "Actualiser")
+    btnX := d.Add("Button", "x+8 yp w100", "Fermer")
+    btnAdm := ""
+    btnAdmDel := ""
+    if PackAdmin {
+        btnAdm := d.Add("Button", "x12 y+10 w300", "Publier un profil (administrateur)...")
+        btnAdmDel := d.Add("Button", "x+8 yp w300", "Retirer le profil sélectionné (administrateur)...")
+    }
+    Refresh(*) {
+        lv.Delete()
+        rows := FetchProfIndex()
+        if !IsObject(rows) {
+            stT.Text := "Impossible de joindre GitHub (ou aucun profil publié). Vérifie ta connexion puis clique sur Actualiser."
+            return
+        }
+        for r in rows {
+            got := ToInt(IniRead(IniFile, "ProfilesImported", r[1], "0"), 0)
+            st := (got = 0) ? "Nouveau" : ((r[4] > got) ? "Mis à jour" : "Importé")
+            lv.Add("", r[2], st, (r[5] != "") ? r[5] : "-", r[1], r[4], r[3])
+        }
+        stT.Text := (rows.Length = 0) ? "Aucun profil publié pour le moment." : rows.Length " profil(s) disponible(s)."
+    }
+    ShowDesc(ctrl, item, selected) {
+        if !selected
+            return
+        ds := lv.GetText(item, 6)
+        stD.Text := lv.GetText(item, 1) ((ds != "") ? " : " ds : "")
+    }
+    ImportSel(*) {
+        r := lv.GetNext(0)
+        if !r {
+            stT.Text := "Choisis d'abord un profil dans la liste."
+            return
+        }
+        f := lv.GetText(r, 4)
+        tmp := A_Temp "\cs2stuff_profil_en_ligne.zip"
+        try {
+            try FileDelete(tmp)
+            Download(ProfUrl(f), tmp)
+        } catch {
+            stT.Text := "Téléchargement impossible. Réessaie plus tard."
+            return
+        }
+        nm := ImportProfileZip(d.Hwnd, tmp)
+        try FileDelete(tmp)
+        if (nm = "")
+            return
+        IniWrite(lv.GetText(r, 5), IniFile, "ProfilesImported", f)
+        lv.Modify(r, "Col2", "Importé")
+        if (MsgBox("Activer le profil « " nm " » maintenant ? (le menu redémarre)", "Importer un profil", 0x40024) = "Yes")
+            SwitchProfile(nm)
+    }
+    AdminAdd(*) {
+        global PackRepoDir
+        if (PackRepoDir = "" || !DirExist(PackRepoDir)) {
+            pk := DirSelect("*" A_Desktop, 0, "Choisis ton dossier Git du menu (celui qui contient stuff_menu.ahk)")
+            pk := RTrim(pk, "\")
+            if (pk = "")
+                return
+            PackRepoDir := pk
+            IniWrite(pk, IniFile, "Settings", "PackRepoDir")
+        }
+        f := FileSelect(3, A_Desktop, "Choisis le profil à publier (.zip exporté avec « Exporter le profil »)", "Profil (*.zip)")
+        if (f = "")
+            return
+        SplitPath(f, &fn, , , &base)
+        safe := RegExReplace(fn, "[^\w\-\.]", "_")
+        if !RegExMatch(safe, "i)\.zip$")
+            safe .= ".zip"
+        title := Trim(AskText("Titre du profil", "Titre affiché aux joueurs :", base, "ahk_id " d.Hwnd))
+        if (title = "")
+            return
+        desc := Trim(AskText("Description", "Description courte (contenu du profil...) :", "", "ahk_id " d.Hwnd))
+        title := RegExReplace(title, "[|`r`n]", " ")
+        desc := RegExReplace(desc, "[|`r`n]", " ")
+        pdir := PackRepoDir "\profils"
+        idx := pdir "\index.txt"
+        nver := 1
+        try {
+            DirCreate(pdir)
+            FileCopy(f, pdir "\" safe, 1)
+            old := FileExist(idx) ? FileRead(idx, "UTF-8") : "# Un profil par ligne : fichier.zip | Titre | Description | version | date`n"
+            out := ""
+            for ln in StrSplit(old, "`n", "`r") {
+                if (ln = "")
+                    continue
+                oldp := StrSplit(ln, "|", " `t")
+                if (StrLower(oldp[1]) = StrLower(safe)) {
+                    nver := (oldp.Length >= 4 && RegExMatch(oldp[4], "^\d+$")) ? Number(oldp[4]) + 1 : 2   ; profil republié : version suivante
+                    continue
+                }
+                out .= ln "`n"
+            }
+            out .= safe " | " title " | " desc " | " nver " | " FormatTime(, "yyyy-MM-dd") "`n"
+            try FileDelete(idx)
+            FileAppend(out, idx, "UTF-8-RAW")
+        } catch as err {
+            MsgBox("Publication impossible : " err.Message, "Profils", 0x40010)
+            return
+        }
+        MsgBox("Profil ajouté dans " pdir " (version " nver ").`n`nPour le publier, dans ce dossier :`ngit add -A`ngit commit -m `"Profil " title "`"`ngit push", "Profils", 0x40040)
+        Refresh()
+    }
+    AdminDel(*) {
+        r := lv.GetNext(0)
+        if !r {
+            stT.Text := "Choisis d'abord le profil à retirer dans la liste."
+            return
+        }
+        if (RemoveFromIndex("profils", lv.GetText(r, 4), lv.GetText(r, 1)) = 1)
+            Refresh()
+    }
+    Shut(*) {
+        open := ""
+        try d.Destroy()
+    }
+    btnImp.OnEvent("Click", ImportSel)
+    lv.OnEvent("DoubleClick", ImportSel)
+    lv.OnEvent("ItemSelect", ShowDesc)
+    btnRef.OnEvent("Click", Refresh)
+    btnX.OnEvent("Click", Shut)
+    if IsObject(btnAdm)
+        btnAdm.OnEvent("Click", AdminAdd)
+    if IsObject(btnAdmDel)
+        btnAdmDel.OnEvent("Click", AdminDel)
     d.OnEvent("Close", Shut)
     d.OnEvent("Escape", Shut)
     WinStyle(d)

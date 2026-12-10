@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.40.0
+
+- **Profils en ligne** : nouveau bouton « Profils en ligne... » (Profils et partage > Profils). Il liste les profils complets publiés par ProToxEU (dossier `profils\` du dépôt) et les importe comme un profil normal. Pour l'administrateur (`PackAdmin=1`) : « Publier un profil » (un `.zip` exporté ; republier le même nom de fichier monte la version) et « Retirer le profil sélectionné ».
+- Packs en ligne : nouveau bouton administrateur « Retirer le pack sélectionné » (supprime le fichier et sa ligne de l'index dans ton dossier Git).
+
 ## v2.39.6
 
 - Import de packs : deux stuffs de même nom dans des catégories différentes sont maintenant tous les deux importés. Un doublon n'est plus détecté que s'il a le même nom ET la même catégorie.
