@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.39.6
+
+- Import de packs : deux stuffs de même nom dans des catégories différentes sont maintenant tous les deux importés. Un doublon n'est plus détecté que s'il a le même nom ET la même catégorie.
+
 ## v2.39.5
 
 - **Packs en ligne : « Importer ce pack » fonctionne de nouveau.** Le menu téléchargeait le fichier d'après la mauvaise colonne (le nombre de stuffs au lieu du nom du fichier), d'où « Aucun pack de stuffs valide trouvé ».

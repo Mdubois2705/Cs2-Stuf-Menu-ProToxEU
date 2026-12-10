@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.39.5"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.39.6"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -8544,8 +8544,8 @@ ImportStatus(e, prof, zdelta, cache) {
         return "Nouveau"
     }
     for x in cache[path] {
-        if (x[2] = e[3]) {   ; même nom (dans n'importe quelle catégorie de la map)
-            if (x[1] = e[2] && x[3] = ShiftZ(e[4], zdelta) && x[4] = e[5])
+        if (x[1] = e[2] && x[2] = e[3]) {   ; même catégorie et même nom (un même nom dans une autre catégorie n'est pas un doublon)
+            if (x[3] = ShiftZ(e[4], zdelta) && x[4] = e[5])
                 return "Identique"
             return "Doublon"
         }
@@ -8653,6 +8653,7 @@ ApplyImport(rows, prof, zdelta, policy, imgs := "", tms := "") {
     DirCreate(ProfData(prof) "\backup")
     saved := Map()
     sepSeen := Map()
+    occN := Map()
     for e in rows {
         path := mdir "\" e[1] ".txt"
         if !FileExist(path)
@@ -8691,14 +8692,24 @@ ApplyImport(rows, prof, zdelta, policy, imgs := "", tms := "") {
             }
             continue
         }
-        dup := false
-        taken := Map()
-        for x in ReadEntries(path)[2]
-            taken[StrLower(x[2])] := x   ; les noms sont uniques dans toute la map
-        if taken.Has(StrLower(nm)) {
-            old := taken[StrLower(nm)]
-            sameCat := (old[1] = e[2])
-            if (sameCat && old[3] = cmd && old[4] = e[5]) {
+        ; un doublon = même catégorie ET même nom (le même nom dans une autre catégorie est un autre stuff)
+        okey := e[2] "|" StrLower(nm)
+        occN[okey] := occN.Get(okey, 0) + 1
+        old := ""
+        k := 0
+        names := Map()
+        for x in ReadEntries(path)[2] {
+            if (x[1] != e[2])
+                continue
+            names[StrLower(x[2])] := 1
+            if (StrLower(x[2]) = StrLower(nm)) {
+                k += 1
+                if (k = occN[okey])
+                    old := x
+            }
+        }
+        if IsObject(old) {
+            if (old[3] = cmd && old[4] = e[5]) {
                 stats["skip"] += 1
                 SaveImportedTime(tms, e, cmd, prof, false, stats)
                 continue
@@ -8707,15 +8718,15 @@ ApplyImport(rows, prof, zdelta, policy, imgs := "", tms := "") {
                 stats["skip"] += 1
                 continue
             }
-            if (policy = 3 && sameCat) {
-                ReplaceStuffInFile(path, old[1], old[2], e[2], nm, cmd, e[5])
+            if (policy = 3) {
+                ReplaceStuffInFile(path, old[1], old[2], e[2], nm, cmd, e[5], occN[okey])
                 stats["rep"] += 1
                 SaveImportedShot(imgs, e, cmd, prof, true, tmpImg, stats)
                 SaveImportedTime(tms, e, cmd, prof, true, stats)
                 continue
             }
             n := 2
-            while taken.Has(StrLower(nm " (" n ")"))
+            while names.Has(StrLower(nm " (" n ")"))
                 n += 1
             nm := nm " (" n ")"
         }
