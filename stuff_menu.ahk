@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.39.1"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.39.2"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -8388,8 +8388,46 @@ CountShots(list) {
 ; withImgs : ajoute une ligne @IMG par capture (JPEG en base64). Les anciennes versions ignorent ces lignes.
 BuildPack(list, withImgs := false) {
     out := "CS2STUFFPACK;1;" TpZOffset ";" CleanField(curProfile) "`n"
-    for e in list
+    ; ordre des catégories de chaque map (pour y replacer les séparateurs de catégories)
+    catOrd := Map()
+    firstInc := Map()
+    for e in list {
+        if !catOrd.Has(e[1]) {
+            catOrd[e[1]] := []
+            for mi, mn in mapNames {
+                if (mn = e[1])
+                    catOrd[e[1]] := ReadEntries(mapFiles[mi])[1]
+            }
+            firstInc[e[1]] := 99999
+        }
+        for ci, cn in catOrd[e[1]] {
+            if (cn = e[2]) {
+                firstInc[e[1]] := Min(firstInc[e[1]], ci)
+                break
+            }
+        }
+    }
+    emitted := Map()
+    for e in list {
+        ek := e[1] "|" e[2]
+        if !emitted.Has(ek) {
+            emitted[ek] := 1
+            co := catOrd[e[1]]
+            ci := 0
+            for k, cn in co {
+                if (cn = e[2])
+                    ci := k
+            }
+            if (ci > firstInc[e[1]]) {
+                j := ci - 1
+                while (j >= 1 && IsSepCat(co[j]))
+                    j -= 1
+                Loop ci - 1 - j
+                    out .= "@CAT | " e[1] " | " co[j + A_Index] "`n"
+            }
+        }
         out .= e[1] " | " e[2] " | " e[3] " | " e[4] " | " e[5] "`n"
+    }
     for e in list {
         ft := FlightTime(e[4])
         if (ft != "")
@@ -8456,6 +8494,11 @@ ParsePack(txt) {
                 imgs[CleanField(p[2]) "|" CleanField(p[3]) "|" CleanField(p[4]) "|2"] := p[5]
             continue
         }
+        if (p[1] = "@CAT") {   ; séparateur de catégories : @CAT | map | nom
+            if (p.Length >= 3 && RegExMatch(p[2], "^[A-Za-z0-9_\-]+$") && IsSepCat(CleanField(p[3])))
+                ents.Push([p[2], CleanField(p[3]), "(séparateur de catégories)", "@CAT", ""])
+            continue
+        }
         if (p.Length < 4)
             continue
         if !RegExMatch(p[1], "^[A-Za-z0-9_\-]+$")
@@ -8483,8 +8526,22 @@ ImportStatus(e, prof, zdelta, cache) {
     path := ProfMaps(prof) "\" e[1] ".txt"
     if !FileExist(path)
         return "Nouveau"
+    if (e[4] = "@CAT") {   ; séparateur de catégories
+        for cn in ReadEntries(path)[1] {
+            if (cn = e[2])
+                return "Identique"
+        }
+        return "Nouveau"
+    }
     if !cache.Has(path)
         cache[path] := ReadEntries(path)[2]
+    if IsSepCat(e[3]) {   ; séparateur de stuffs : pas de notion de doublon
+        for x in cache[path] {
+            if (x[1] = e[2] && x[2] = e[3])
+                return "Identique"
+        }
+        return "Nouveau"
+    }
     for x in cache[path] {
         if (x[2] = e[3]) {   ; même nom (dans n'importe quelle catégorie de la map)
             if (x[1] = e[2] && x[3] = ShiftZ(e[4], zdelta) && x[4] = e[5])
@@ -8594,6 +8651,7 @@ ApplyImport(rows, prof, zdelta, policy, imgs := "", tms := "") {
     DirCreate(mdir)
     DirCreate(ProfData(prof) "\backup")
     saved := Map()
+    sepSeen := Map()
     for e in rows {
         path := mdir "\" e[1] ".txt"
         if !FileExist(path)
@@ -8602,8 +8660,36 @@ ApplyImport(rows, prof, zdelta, policy, imgs := "", tms := "") {
             FileCopy(path, ProfData(prof) "\backup\" e[1] ".txt.import.bak", 1)
             saved[path] := 1
         }
+        if (e[4] = "@CAT") {   ; séparateur de catégories : créé s'il n'existe pas
+            have := false
+            for cn in ReadEntries(path)[1] {
+                if (cn = e[2])
+                    have := true
+            }
+            if !have {
+                AppendLine(path, "@cat | " e[2])
+                stats["add"] += 1
+            }
+            continue
+        }
         cmd := ShiftZ(e[4], zdelta)
         nm := e[3]
+        if IsSepCat(nm) {   ; séparateur de stuffs : toujours ajouté, sauf s'il est déjà là en autant d'exemplaires
+            sk := e[1] "|" e[2] "|" nm
+            sepSeen[sk] := sepSeen.Get(sk, 0) + 1
+            nHave := 0
+            for x in ReadEntries(path)[2] {
+                if (x[1] = e[2] && x[2] = nm)
+                    nHave += 1
+            }
+            if (nHave >= sepSeen[sk]) {
+                stats["skip"] += 1
+            } else {
+                AppendLine(path, BuildLine(e[2], nm, cmd, e[5]))
+                stats["add"] += 1
+            }
+            continue
+        }
         dup := false
         taken := Map()
         for x in ReadEntries(path)[2]

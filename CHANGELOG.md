@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.39.2
+
+- Packs / partage : les séparateurs sont maintenant exportés et importés. Séparateurs de catégories (lignes `@CAT` dans le pack, replacés entre les catégories) et séparateurs de stuffs (ajoutés sans être pris pour des doublons ni renommés « (2) »). Un pack exporté avant cette version ne contient pas les séparateurs de catégories : il faut le ré-exporter.
+
 ## v2.39.1
 
 - Importer un profil (.zip) : le nom du profil se demande avec la fenêtre du menu au lieu d'InputBox, qui faisait planter le script (« Critical Error: Invalid memory read/write »).
