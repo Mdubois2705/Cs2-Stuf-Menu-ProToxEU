@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.39.3
+
+- Import d'un pack : un fichier `.stuffpack` enregistré avec un BOM (caractère invisible en début de fichier) n'était plus reconnu (« Aucun pack de stuffs valide trouvé »). Il est maintenant accepté.
+
 ## v2.39.2
 
 - Packs / partage : les séparateurs sont maintenant exportés et importés. Séparateurs de catégories (lignes `@CAT` dans le pack, replacés entre les catégories) et séparateurs de stuffs (ajoutés sans être pris pour des doublons ni renommés « (2) »). Un pack exporté avant cette version ne contient pas les séparateurs de catégories : il faut le ré-exporter.

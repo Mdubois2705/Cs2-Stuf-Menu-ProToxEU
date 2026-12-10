@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.39.2"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.39.3"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -8457,14 +8457,15 @@ BuildPack(list, withImgs := false) {
 ParsePack(txt) {
     lines := []
     for ln in StrSplit(txt, "`n", "`r") {
-        ln := Trim(ln)
+        ; retire un éventuel BOM / caractère invisible en début de ligne (fichier enregistré avec BOM)
+        ln := Trim(RegExReplace(ln, "^(\x{FEFF}|\x{200B}|ï»¿)+", ""))
         if (ln = "" || SubStr(ln, 1, 3) = "``````")
             continue
         lines.Push(ln)
     }
     hi := 0
     for i, ln in lines {
-        if (SubStr(ln, 1, 13) = "CS2STUFFPACK;") {
+        if (StrUpper(SubStr(ln, 1, 13)) = "CS2STUFFPACK;") {
             hi := i
             break
         }
