@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.39.0"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.39.1"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -9384,12 +9384,8 @@ ImportProfileZip(ownerHwnd) {
                 nm := mm[1]
         }
     }
-    ib := InputBox("Nom du profil sur ce PC (un nom existant est remplacé après sauvegarde) :", "Importer un profil", "w420 h130", CleanProfileName(nm))
-    if (ib.Result != "OK") {
-        try DirDelete(tmp, true)
-        return ""
-    }
-    nm := CleanProfileName(ib.Value)
+    ; AskText (fenêtre du menu) plutôt qu'InputBox : InputBox faisait planter le script (« Invalid memory read/write »)
+    nm := CleanProfileName(AskText("Importer un profil", "Nom du profil sur ce PC`n(un nom existant est remplacé après sauvegarde) :", CleanProfileName(nm), "ahk_id " ownerHwnd))
     if (nm = "") {
         try DirDelete(tmp, true)
         return ""
