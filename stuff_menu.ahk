@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.39.3"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.39.5"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -8732,7 +8732,9 @@ ApplyImport(rows, prof, zdelta, policy, imgs := "", tms := "") {
 ShowImport(txt, ownerHwnd) {
     pack := ParsePack(txt)
     if !IsObject(pack) {
-        MsgBox("Aucun pack de stuffs valide trouvé.`nColle le code complet (ligne CS2STUFFPACK incluse) ou choisis un fichier .stuffpack.", "Importer", 0x40030)
+        head := RegExReplace(SubStr(Trim(txt, " `t`r`n"), 1, 80), "\s+", " ")
+        hint := (head = "") ? "`n`nLe contenu reçu est vide." : "`n`nDébut du contenu reçu : « " head " »" ((InStr(head, "404") || InStr(head, "Not Found")) ? "`n(le fichier n'existe pas sur GitHub : le pack a-t-il été poussé avec git push ?)" : "")
+        MsgBox("Aucun pack de stuffs valide trouvé.`nColle le code complet (ligne CS2STUFFPACK incluse) ou choisis un fichier .stuffpack." hint, "Importer", 0x40030)
         return false
     }
     ents := pack["ents"]
@@ -10235,7 +10237,7 @@ ShowPacks(ownerHwnd := 0) {
             stT.Text := "Choisis d'abord un pack dans la liste."
             return
         }
-        f := lv.GetText(r, 3)
+        f := lv.GetText(r, 6)   ; colonne cachée « Fichier » (la colonne 3 est le nombre de stuffs)
         tmp := A_Temp "\cs2stuff_pack.stuffpack"
         txt := ""
         try {

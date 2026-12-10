@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.39.5
+
+- **Packs en ligne : « Importer ce pack » fonctionne de nouveau.** Le menu téléchargeait le fichier d'après la mauvaise colonne (le nombre de stuffs au lieu du nom du fichier), d'où « Aucun pack de stuffs valide trouvé ».
+
+## v2.39.4
+
+- Import d'un pack invalide : le message « Aucun pack de stuffs valide » affiche maintenant le début du contenu reçu (et signale un fichier introuvable sur GitHub), pour comprendre d'où vient le problème.
+
 ## v2.39.3
 
 - Import d'un pack : un fichier `.stuffpack` enregistré avec un BOM (caractère invisible en début de fichier) n'était plus reconnu (« Aucun pack de stuffs valide trouvé »). Il est maintenant accepté.
