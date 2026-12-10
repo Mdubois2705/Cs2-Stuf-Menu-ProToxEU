@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.40.1
+
+- Launcher : bouton « Profils en ligne » (à côté de « Packs de stuffs »), sans passer par le menu en jeu.
+
 ## v2.40.0
 
 - **Profils en ligne** : nouveau bouton « Profils en ligne... » (Profils et partage > Profils). Il liste les profils complets publiés par ProToxEU (dossier `profils\` du dépôt) et les importe comme un profil normal. Pour l'administrateur (`PackAdmin=1`) : « Publier un profil » (un `.zip` exporté ; republier le même nom de fichier monte la version) et « Retirer le profil sélectionné ».

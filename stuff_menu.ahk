@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.40.0"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.40.1"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -865,8 +865,9 @@ OpenLauncher() {
     btnDir := lg.Add("Button", "x+12 yp w180 h36", "Ouvrir le dossier")
     btnSave := lg.Add("Button", "x24 y+10 w180 h36", "Sauvegarder maintenant")
     btnPack := lg.Add("Button", "x+12 yp w180 h36", "Packs de stuffs")
-    btnGuide := lg.Add("Button", "x24 y+10 w180 h36", "Guide de démarrage")
-    btnRep := lg.Add("Button", "x+12 yp w180 h36", "Signaler un problème")
+    btnProf := lg.Add("Button", "x24 y+10 w180 h36", "Profils en ligne")
+    btnGuide := lg.Add("Button", "x+12 yp w180 h36", "Guide de démarrage")
+    btnRep := lg.Add("Button", "x24 y+10 w372 h36", "Signaler un problème")
     lg.SetFont("s" Max(8, WinSz() - 1) " norm c" p["dim"], WinFontName)
     lg.Add("Text", "x24 y+16 w372 r2", "Fermer cette fenêtre laisse le menu actif (icône près de l'horloge). Dans CS2, appuie sur " MenuKey " pour ouvrir le menu.")
     lg.SetFont("s" WinSz() " norm c" p["txt"], WinFontName)
@@ -912,6 +913,9 @@ OpenLauncher() {
     PackClick(*) {
         btnPack.Text := "Packs de stuffs"
         ShowPacks(lg.Hwnd)
+    }
+    ProfClick(*) {
+        ShowProfiles(lg.Hwnd)
     }
     GuideClick(*) {
         ShowWelcome()
@@ -997,6 +1001,7 @@ OpenLauncher() {
     btnDir.OnEvent("Click", DirClick)
     btnSave.OnEvent("Click", SaveClick)
     btnPack.OnEvent("Click", PackClick)
+    btnProf.OnEvent("Click", ProfClick)
     btnGuide.OnEvent("Click", GuideClick)
     btnRep.OnEvent("Click", RepClick)
     upT.OnEvent("Click", UpClick)
