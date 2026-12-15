@@ -7,7 +7,7 @@
 ;  Données perso (favoris, récents) : dossier data\
 ; =====================================================================
 
-APP_VERSION := "2.40.1"   ; à garder identique au fichier VERSION du dépôt
+APP_VERSION := "2.40.2"   ; à garder identique au fichier VERSION du dépôt
 UPDATE_REPO := "Mdubois2705/Cs2-Stuf-Menu-ProToxEU"
 
 ; ---------- Configuration ----------
@@ -10942,8 +10942,25 @@ CleanOldTags() {
     }
     IniWrite("1", IniFile, "State", "TagsClean1")
 }
+; Liste officielle des tags absente (mise à jour faite par une ancienne version du menu qui ne la copiait pas) : on la télécharge depuis GitHub
+EnsureTagsFile() {
+    f := A_ScriptDir "\tags_officiels.txt"
+    if FileExist(f)
+        return
+    tmp := A_Temp "\cs2stuff_tags_officiels.txt"
+    try {
+        try FileDelete(tmp)
+        Download("https://raw.githubusercontent.com/" UPDATE_REPO "/main/tags_officiels.txt", tmp)
+        if InStr(FileRead(tmp, "UTF-8"), "CLICK")
+            FileCopy(tmp, f, 1)
+        try FileDelete(tmp)
+    }
+    CleanOldTags()
+}
 FixGodMode()
 CleanOldTags()
+if !FileExist(A_ScriptDir "\tags_officiels.txt")
+    SetTimer(EnsureTagsFile, -4000)
 lastSeen := IniRead(IniFile, "State", "LastSeenVersion", "")
 if (lastSeen != APP_VERSION) {
     IniWrite(APP_VERSION, IniFile, "State", "LastSeenVersion")

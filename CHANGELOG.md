@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.40.2
+
+- Tags : si le fichier `tags_officiels.txt` manque (cas d'une mise à jour faite par une ancienne version du menu, qui ne le copiait pas), le menu le télécharge tout seul depuis GitHub au démarrage. Sans lui, la liste des tags était vide.
+
 ## v2.40.1
 
 - Launcher : bouton « Profils en ligne » (à côté de « Packs de stuffs »), sans passer par le menu en jeu.
